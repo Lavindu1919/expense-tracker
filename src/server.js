@@ -1,4 +1,5 @@
 require("dotenv").config();
+const path = require("path");
 const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/db");
@@ -10,9 +11,17 @@ connectDB();
 app.use(cors());
 app.use(express.json());
 
-app.get("/", (req, res) => res.json({ message: "Expense Tracker API running" }));
-app.use("/api/auth", require("./routes/authRoutes"));
+// Serve uploaded receipt images
+app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 
+app.get("/", (req, res) => res.json({ message: "Expense Tracker API running" }));
+
+// API routes
+app.use("/api/auth", require("./routes/authRoutes"));
+app.use("/api/categories", require("./routes/categoryRoutes"));
+app.use("/api/transactions", require("./routes/transactionRoutes"));
+
+// These must stay last
 app.use(notFound);
 app.use(errorHandler);
 
