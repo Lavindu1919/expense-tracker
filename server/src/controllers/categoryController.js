@@ -1,5 +1,6 @@
 const Category = require("../models/Category");
 const Transaction = require("../models/Transaction");
+const Budget = require("../models/Budget");
 
 const canView = (cat, user) => cat.isDefault || cat.user?.equals(user._id);
 const canModify = (cat, user) =>
@@ -81,6 +82,9 @@ exports.deleteCategory = async (req, res, next) => {
 
     if (await Transaction.exists({ category: cat._id }))
       return res.status(409).json({ message: "Category is used by transactions" });
+
+    if (await Budget.exists({ category: cat._id }))
+      return res.status(409).json({ message: "Category is used by budgets" });
 
     await cat.deleteOne();
     res.status(200).json({ message: "Category deleted" });

@@ -10,6 +10,7 @@ const transactionSchema = new mongoose.Schema(
     note: { type: String, trim: true, maxlength: 200 },
     paymentMethod: { type: String, enum: ["cash", "card", "online"], default: "cash" },
     receiptUrl: { type: String, default: null },
+    receiptPublicId: { type: String, default: null },
   },
   { timestamps: true }
 );

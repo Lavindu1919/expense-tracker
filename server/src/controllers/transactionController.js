@@ -1,14 +1,6 @@
-const fs = require("fs");
-const path = require("path");
 const Transaction = require("../models/Transaction");
 const Category = require("../models/Category");
-
-const removeFile = (url) => {
-  if (!url) return;
-  fs.unlink(path.join(__dirname, "../..", url), () => {});
-};
-const discardUpload = (req) =>
-  req.file && removeFile(`/uploads/${req.file.filename}`);
+const { uploadReceipt, deleteReceipt } = require("../utils/cloudinaryUpload");
 
 // The category must be visible to this user and match the transaction type
 const getValidCategory = async (id, user, type) => {
@@ -20,25 +12,26 @@ const getValidCategory = async (id, user, type) => {
 
 // POST /api/transactions  (multipart/form-data, file field: "receipt")
 exports.createTransaction = async (req, res, next) => {
+  let uploaded = null;
   try {
     const { amount, type, category, date, note, paymentMethod } = req.body;
-    if (!amount || !type || !category) {
-      discardUpload(req);
+    if (!amount || !type || !category)
       return res.status(400).json({ message: "Amount, type and category are required" });
-    }
-    if (!(await getValidCategory(category, req.user, type))) {
-      discardUpload(req);
+
+    if (!(await getValidCategory(category, req.user, type)))
       return res.status(400).json({ message: "Invalid category for this transaction type" });
-    }
+
+    if (req.file) uploaded = await uploadReceipt(req.file.buffer);
 
     const tx = await Transaction.create({
       user: req.user._id,
       category, type, amount, date, note, paymentMethod,
-      receiptUrl: req.file ? `/uploads/${req.file.filename}` : null,
+      receiptUrl: uploaded ? uploaded.secure_url : null,
+      receiptPublicId: uploaded ? uploaded.public_id : null,
     });
     res.status(201).json(tx);
   } catch (err) {
-    discardUpload(req);
+    if (uploaded) await deleteReceipt(uploaded.public_id); // no orphan images
     next(err);
   }
 };
@@ -89,35 +82,35 @@ exports.getTransaction = async (req, res, next) => {
 
 // PUT /api/transactions/:id
 exports.updateTransaction = async (req, res, next) => {
+  let uploaded = null;
   try {
     const tx = await Transaction.findOne({ _id: req.params.id, user: req.user._id });
-    if (!tx) {
-      discardUpload(req);
-      return res.status(404).json({ message: "Transaction not found" });
-    }
+    if (!tx) return res.status(404).json({ message: "Transaction not found" });
 
     const newType = req.body.type ?? tx.type;
     const newCategory = req.body.category ?? tx.category;
     if (req.body.type || req.body.category) {
-      if (!(await getValidCategory(newCategory, req.user, newType))) {
-        discardUpload(req);
+      if (!(await getValidCategory(newCategory, req.user, newType)))
         return res.status(400).json({ message: "Invalid category for this transaction type" });
-      }
     }
 
     ["amount", "type", "category", "date", "note", "paymentMethod"].forEach((f) => {
       if (req.body[f] !== undefined) tx[f] = req.body[f];
     });
 
+    let oldPublicId = null;
     if (req.file) {
-      removeFile(tx.receiptUrl); // replace the old receipt
-      tx.receiptUrl = `/uploads/${req.file.filename}`;
+      uploaded = await uploadReceipt(req.file.buffer);
+      oldPublicId = tx.receiptPublicId;
+      tx.receiptUrl = uploaded.secure_url;
+      tx.receiptPublicId = uploaded.public_id;
     }
 
     await tx.save();
+    await deleteReceipt(oldPublicId); // remove the replaced receipt only after saving
     res.status(200).json(tx);
   } catch (err) {
-    discardUpload(req);
+    if (uploaded) await deleteReceipt(uploaded.public_id);
     next(err);
   }
 };
@@ -127,7 +120,7 @@ exports.deleteTransaction = async (req, res, next) => {
   try {
     const tx = await Transaction.findOneAndDelete({ _id: req.params.id, user: req.user._id });
     if (!tx) return res.status(404).json({ message: "Transaction not found" });
-    removeFile(tx.receiptUrl);
+    await deleteReceipt(tx.receiptPublicId);
     res.status(200).json({ message: "Transaction deleted" });
   } catch (err) {
     next(err);
