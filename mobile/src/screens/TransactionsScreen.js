@@ -1,10 +1,10 @@
 import React, { useCallback, useState } from "react";
-import {
-  View, Text, FlatList, TouchableOpacity, StyleSheet,
-  ActivityIndicator, RefreshControl,
-} from "react-native";
+import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import client, { getErrorMessage } from "../api/client";
+import { useTheme } from "../context/ThemeContext";
+import { Card, Chip, Avatar, ErrorText } from "../components/ui";
 
 const FILTERS = [
   { label: "All", value: "" },
@@ -13,6 +13,7 @@ const FILTERS = [
 ];
 
 export default function TransactionsScreen({ navigation }) {
+  const { theme } = useTheme();
   const [items, setItems] = useState([]);
   const [filter, setFilter] = useState("");
   const [page, setPage] = useState(1);
@@ -21,13 +22,11 @@ export default function TransactionsScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
 
-  const load = async (pageToLoad = 1, type = filter) => {
+  const load = async (p = 1, type = filter) => {
     try {
       setError("");
-      const { data } = await client.get("/transactions", {
-        params: { page: pageToLoad, limit: 15, ...(type ? { type } : {}) },
-      });
-      setItems((prev) => (pageToLoad === 1 ? data.transactions : [...prev, ...data.transactions]));
+      const { data } = await client.get("/transactions", { params: { page: p, limit: 15, ...(type ? { type } : {}) } });
+      setItems((prev) => (p === 1 ? data.transactions : [...prev, ...data.transactions]));
       setPage(data.page);
       setPages(data.pages);
     } catch (err) {
@@ -38,100 +37,53 @@ export default function TransactionsScreen({ navigation }) {
     }
   };
 
-  // Reload whenever this screen comes into focus (e.g. after adding one)
-  useFocusEffect(
-    useCallback(() => {
-      load(1, filter);
-    }, [filter])
-  );
-
-  const onRefresh = () => {
-    setRefreshing(true);
-    load(1);
-  };
-
-  const loadMore = () => {
-    if (page < pages) load(page + 1);
-  };
+  useFocusEffect(useCallback(() => { load(1, filter); }, [filter]));
 
   const renderItem = ({ item }) => {
-    const isIncome = item.type === "income";
+    const income = item.type === "income";
     return (
-      <TouchableOpacity
-        style={styles.row}
-        onPress={() => navigation.navigate("TransactionForm", { transaction: item })}
-      >
-        <View style={[styles.dot, { backgroundColor: item.category?.color || "#9ca3af" }]} />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.category}>{item.category?.name || "Uncategorized"}</Text>
-          <Text style={styles.meta}>
-            {new Date(item.date).toLocaleDateString()}
-            {item.note ? ` · ${item.note}` : ""}
-            {item.receiptUrl ? " · 📎" : ""}
+      <TouchableOpacity activeOpacity={0.8} onPress={() => navigation.navigate("TransactionForm", { transaction: item })}>
+        <Card style={{ flexDirection: "row", alignItems: "center", marginBottom: 10, padding: 12 }}>
+          <Avatar name={item.category?.name} color={item.category?.color} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontWeight: "700", color: theme.text, fontSize: 15 }}>{item.category?.name || "Uncategorized"}</Text>
+            <Text style={{ color: theme.sub, fontSize: 12, marginTop: 2 }}>
+              {new Date(item.date).toLocaleDateString()}{item.note ? ` · ${item.note}` : ""}
+            </Text>
+          </View>
+          {item.receiptUrl ? <Ionicons name="attach" size={16} color={theme.sub} style={{ marginRight: 8 }} /> : null}
+          <Text style={{ fontWeight: "800", color: income ? theme.income : theme.expense }}>
+            {income ? "+" : "-"}{item.amount.toLocaleString()}
           </Text>
-        </View>
-        <Text style={[styles.amount, { color: isIncome ? "#16a34a" : "#dc2626" }]}>
-          {isIncome ? "+" : "-"}{item.amount.toLocaleString()}
-        </Text>
+        </Card>
       </TouchableOpacity>
     );
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.filters}>
+    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+      <View style={{ flexDirection: "row", gap: 8, padding: 14 }}>
         {FILTERS.map((f) => (
-          <TouchableOpacity
-            key={f.label}
-            style={[styles.chip, filter === f.value && styles.chipActive]}
-            onPress={() => { setLoading(true); setFilter(f.value); }}
-          >
-            <Text style={[styles.chipText, filter === f.value && styles.chipTextActive]}>
-              {f.label}
-            </Text>
-          </TouchableOpacity>
+          <Chip key={f.label} label={f.label} active={filter === f.value}
+            onPress={() => { setLoading(true); setFilter(f.value); }} />
         ))}
       </View>
+      <ErrorText>{error}</ErrorText>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-
-      {loading ? (
-        <ActivityIndicator style={{ marginTop: 40 }} size="large" />
-      ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(i) => i._id}
-          renderItem={renderItem}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-          onEndReached={loadMore}
-          onEndReachedThreshold={0.4}
-          ListEmptyComponent={<Text style={styles.empty}>No transactions yet. Tap + to add one.</Text>}
-        />
+      {loading ? <ActivityIndicator style={{ marginTop: 40 }} size="large" color={theme.primary} /> : (
+        <FlatList data={items} keyExtractor={(i) => i._id} renderItem={renderItem}
+          contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 100 }}
+          refreshControl={<RefreshControl refreshing={refreshing} tintColor={theme.primary}
+            onRefresh={() => { setRefreshing(true); load(1); }} />}
+          onEndReached={() => { if (page < pages) load(page + 1); }} onEndReachedThreshold={0.4}
+          ListEmptyComponent={<Text style={{ textAlign: "center", color: theme.sub, marginTop: 50 }}>No transactions yet. Tap + to add one.</Text>} />
       )}
 
-      <TouchableOpacity style={styles.fab} onPress={() => navigation.navigate("TransactionForm")}>
-        <Text style={styles.fabText}>+</Text>
+      <TouchableOpacity onPress={() => navigation.navigate("TransactionForm")} activeOpacity={0.85}
+        style={{ position: "absolute", right: 20, bottom: 24, width: 60, height: 60, borderRadius: 30,
+          backgroundColor: theme.primary, alignItems: "center", justifyContent: "center", elevation: 6 }}>
+        <Ionicons name="add" size={32} color={theme.onPrimary} />
       </TouchableOpacity>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f9fafb" },
-  filters: { flexDirection: "row", padding: 12, gap: 8 },
-  chip: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: 16, backgroundColor: "#e5e7eb" },
-  chipActive: { backgroundColor: "#4f46e5" },
-  chipText: { color: "#374151" },
-  chipTextActive: { color: "#fff", fontWeight: "600" },
-  row: { flexDirection: "row", alignItems: "center", padding: 14, backgroundColor: "#fff",
-    borderBottomWidth: StyleSheet.hairlineWidth, borderColor: "#e5e7eb" },
-  dot: { width: 12, height: 12, borderRadius: 6, marginRight: 12 },
-  category: { fontSize: 16, fontWeight: "600" },
-  meta: { color: "#6b7280", fontSize: 12, marginTop: 2 },
-  amount: { fontSize: 16, fontWeight: "700" },
-  empty: { textAlign: "center", color: "#6b7280", marginTop: 40 },
-  error: { color: "#dc2626", textAlign: "center", margin: 8 },
-  fab: { position: "absolute", right: 20, bottom: 24, width: 56, height: 56, borderRadius: 28,
-    backgroundColor: "#4f46e5", alignItems: "center", justifyContent: "center", elevation: 4 },
-  fabText: { color: "#fff", fontSize: 30, marginTop: -2 },
-});

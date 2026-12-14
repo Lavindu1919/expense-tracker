@@ -1,15 +1,16 @@
 import React, { useCallback, useState } from "react";
-import {
-  View, Text, ScrollView, TouchableOpacity, StyleSheet,
-  ActivityIndicator, RefreshControl,
-} from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import client, { getErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
 import { money, MONTHS } from "../utils/format";
+import { Card, Avatar, ThemeToggle, ErrorText } from "../components/ui";
 
 export default function DashboardScreen({ navigation }) {
   const { user, logout } = useAuth();
+  const { theme } = useTheme();
   const now = new Date();
   const period = { month: now.getMonth() + 1, year: now.getFullYear() };
 
@@ -23,7 +24,6 @@ export default function DashboardScreen({ navigation }) {
   const load = async () => {
     try {
       setError("");
-      // Three independent requests run in parallel
       const [r, t, b] = await Promise.all([
         client.get("/reports/monthly", { params: period }),
         client.get("/transactions", { params: { limit: 5 } }),
@@ -42,91 +42,91 @@ export default function DashboardScreen({ navigation }) {
 
   useFocusEffect(useCallback(() => { load(); }, []));
 
-  if (loading) return <ActivityIndicator style={{ flex: 1 }} size="large" />;
+  if (loading) return <ActivityIndicator style={{ flex: 1, backgroundColor: theme.bg }} size="large" color={theme.primary} />;
 
   return (
-    <ScrollView
-      style={styles.container}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
-    >
-      <View style={styles.header}>
+    <ScrollView style={{ flex: 1, backgroundColor: theme.bg }} contentContainerStyle={{ padding: 16, paddingTop: 54 }}
+      refreshControl={<RefreshControl refreshing={refreshing} tintColor={theme.primary}
+        onRefresh={() => { setRefreshing(true); load(); }} />}>
+
+      {/* Header */}
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <View>
-          <Text style={styles.hello}>Hello, {user?.name}</Text>
-          <Text style={styles.month}>{MONTHS[period.month - 1]} {period.year}</Text>
+          <Text style={{ color: theme.sub }}>Hello 👋</Text>
+          <Text style={{ fontSize: 22, fontWeight: "800", color: theme.text }}>{user?.name}</Text>
         </View>
-        <TouchableOpacity onPress={logout}><Text style={styles.logout}>Log out</Text></TouchableOpacity>
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          <ThemeToggle />
+          <TouchableOpacity onPress={logout} hitSlop={10}>
+            <Ionicons name="log-out-outline" size={24} color={theme.expense} />
+          </TouchableOpacity>
+        </View>
       </View>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <ErrorText>{error}</ErrorText>
 
+      {/* Balance hero */}
       {report && (
-        <View style={styles.balanceCard}>
-          <Text style={styles.balanceLabel}>This month's balance</Text>
-          <Text style={styles.balance}>{money(report.balance)}</Text>
-          <View style={styles.balanceRow}>
-            <Text style={styles.inc}>↑ {money(report.totalIncome)}</Text>
-            <Text style={styles.exp}>↓ {money(report.totalExpense)}</Text>
+        <View style={{ backgroundColor: theme.hero, borderRadius: 24, padding: 22, marginTop: 20 }}>
+          <Text style={{ color: "#C7D2FE" }}>{MONTHS[period.month - 1]} balance</Text>
+          <Text style={{ color: "#fff", fontSize: 34, fontWeight: "800", marginVertical: 8 }}>{money(report.balance)}</Text>
+          <View style={{ flexDirection: "row", gap: 10, marginTop: 6 }}>
+            <View style={{ flex: 1, backgroundColor: "rgba(255,255,255,0.14)", borderRadius: 14, padding: 12 }}>
+              <Text style={{ color: "#BBF7D0", fontSize: 12 }}>↑ Income</Text>
+              <Text style={{ color: "#fff", fontWeight: "700", marginTop: 2 }}>{money(report.totalIncome)}</Text>
+            </View>
+            <View style={{ flex: 1, backgroundColor: "rgba(255,255,255,0.14)", borderRadius: 14, padding: 12 }}>
+              <Text style={{ color: "#FECACA", fontSize: 12 }}>↓ Expenses</Text>
+              <Text style={{ color: "#fff", fontWeight: "700", marginTop: 2 }}>{money(report.totalExpense)}</Text>
+            </View>
           </View>
         </View>
       )}
 
+      {/* Quick add */}
+      <TouchableOpacity onPress={() => navigation.navigate("Transactions", { screen: "TransactionForm" })}
+        style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: theme.card,
+          borderRadius: 16, padding: 14, marginTop: 16, borderWidth: 1, borderColor: theme.border }}>
+        <Ionicons name="add-circle" size={22} color={theme.primary} />
+        <Text style={{ color: theme.primary, fontWeight: "700", marginLeft: 8 }}>Add transaction</Text>
+      </TouchableOpacity>
+
+      {/* Budget alerts */}
       {alerts.length > 0 && (
-        <View style={styles.alertBox}>
-          <Text style={styles.alertTitle}>Budget alerts</Text>
+        <Card style={{ marginTop: 16, borderColor: theme.warn }}>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <Ionicons name="warning" size={18} color={theme.warn} />
+            <Text style={{ fontWeight: "700", color: theme.text, marginLeft: 8 }}>Budget alerts</Text>
+          </View>
           {alerts.map((a) => (
-            <Text key={a._id} style={{ color: a.status === "exceeded" ? "#dc2626" : "#b45309", marginTop: 4 }}>
-              {a.status === "exceeded" ? "⚠ " : "• "}
+            <Text key={a._id} style={{ color: a.status === "exceeded" ? theme.expense : theme.warn, marginTop: 6 }}>
               {a.category.name}: {a.percentUsed}% used ({money(a.spent)} of {money(a.limitAmount)})
             </Text>
           ))}
-        </View>
+        </Card>
       )}
 
-      <View style={styles.rowBetween}>
-        <Text style={styles.section}>Recent transactions</Text>
+      {/* Recent */}
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 24, marginBottom: 8 }}>
+        <Text style={{ fontSize: 18, fontWeight: "800", color: theme.text }}>Recent</Text>
         <TouchableOpacity onPress={() => navigation.navigate("Transactions")}>
-          <Text style={styles.link}>See all</Text>
+          <Text style={{ color: theme.primary, fontWeight: "700" }}>See all</Text>
         </TouchableOpacity>
       </View>
 
-      {recent.length === 0 && <Text style={styles.empty}>No transactions yet.</Text>}
+      {recent.length === 0 && <Text style={{ color: theme.sub }}>No transactions yet.</Text>}
       {recent.map((t) => (
-        <View key={t._id} style={styles.txRow}>
-          <View style={[styles.dot, { backgroundColor: t.category?.color || "#9ca3af" }]} />
+        <Card key={t._id} style={{ flexDirection: "row", alignItems: "center", marginBottom: 10, padding: 12 }}>
+          <Avatar name={t.category?.name} color={t.category?.color} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.txName}>{t.category?.name}</Text>
-            <Text style={styles.txMeta}>{new Date(t.date).toLocaleDateString()}</Text>
+            <Text style={{ fontWeight: "700", color: theme.text }}>{t.category?.name}</Text>
+            <Text style={{ color: theme.sub, fontSize: 12 }}>{new Date(t.date).toLocaleDateString()}</Text>
           </View>
-          <Text style={{ fontWeight: "700", color: t.type === "income" ? "#16a34a" : "#dc2626" }}>
+          <Text style={{ fontWeight: "800", color: t.type === "income" ? theme.income : theme.expense }}>
             {t.type === "income" ? "+" : "-"}{t.amount.toLocaleString()}
           </Text>
-        </View>
+        </Card>
       ))}
     </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f9fafb", padding: 16 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 },
-  hello: { fontSize: 20, fontWeight: "700" },
-  month: { color: "#6b7280" },
-  logout: { color: "#dc2626", fontWeight: "600" },
-  balanceCard: { backgroundColor: "#4f46e5", borderRadius: 16, padding: 20, marginTop: 16 },
-  balanceLabel: { color: "#c7d2fe" },
-  balance: { color: "#fff", fontSize: 32, fontWeight: "700", marginVertical: 6 },
-  balanceRow: { flexDirection: "row", justifyContent: "space-between" },
-  inc: { color: "#bbf7d0", fontWeight: "600" },
-  exp: { color: "#fecaca", fontWeight: "600" },
-  alertBox: { backgroundColor: "#fffbeb", borderColor: "#fcd34d", borderWidth: 1, borderRadius: 12, padding: 14, marginTop: 16 },
-  alertTitle: { fontWeight: "700", color: "#92400e" },
-  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 22 },
-  section: { fontSize: 17, fontWeight: "700" },
-  link: { color: "#4f46e5", fontWeight: "600" },
-  txRow: { flexDirection: "row", alignItems: "center", backgroundColor: "#fff", padding: 12, borderRadius: 10, marginTop: 8 },
-  dot: { width: 12, height: 12, borderRadius: 6, marginRight: 12 },
-  txName: { fontWeight: "600" },
-  txMeta: { color: "#6b7280", fontSize: 12 },
-  empty: { color: "#6b7280", marginTop: 10 },
-  error: { color: "#dc2626", textAlign: "center", marginTop: 10 },
-});
