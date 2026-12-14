@@ -9,6 +9,8 @@ import RegisterScreen from "../screens/RegisterScreen";
 import DashboardScreen from "../screens/DashboardScreen";
 import TransactionsScreen from "../screens/TransactionsScreen";
 import TransactionFormScreen from "../screens/TransactionFormScreen";
+import BudgetsScreen from "../screens/BudgetsScreen";
+import ReportsScreen from "../screens/ReportsScreen";
 import CategoriesScreen from "../screens/CategoriesScreen";
 
 const AuthStack = createNativeStackNavigator();
@@ -52,6 +54,8 @@ function MainNavigator() {
         component={TransactionsNavigator}
         options={{ headerShown: false }}
       />
+      <Tabs.Screen name="Budgets" component={BudgetsScreen} />
+      <Tabs.Screen name="Reports" component={ReportsScreen} />
       <Tabs.Screen name="Categories" component={CategoriesScreen} />
     </Tabs.Navigator>
   );
