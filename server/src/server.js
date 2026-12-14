@@ -10,7 +10,9 @@ connectDB();
 app.use(cors());
 app.use(express.json());
 
-app.get("/", (req, res) => res.json({ message: "Expense Tracker API running" }));
+app.get("/", (req, res) =>
+  res.json({ message: "Expense Tracker API running", version: "reports-v1" })
+);
 
 // API routes
 app.use("/api/auth", require("./routes/authRoutes"));
