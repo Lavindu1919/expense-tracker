@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Platform, Pressable, Text, View } from "react-native";
+import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
@@ -25,11 +25,36 @@ export function PressableScale({
   onLongPress,
   disabled,
   style,
+  containerStyle,
   scaleTo = 0.96,
   hapticType = "light",
   ...rest
 }) {
   const scale = useRef(new Animated.Value(1)).current;
+
+  const flat = StyleSheet.flatten(style) || {};
+  const outerKeys = [
+    "flex",
+    "flexGrow",
+    "flexShrink",
+    "flexBasis",
+    "alignSelf",
+    "margin",
+    "marginTop",
+    "marginBottom",
+    "marginLeft",
+    "marginRight",
+    "marginHorizontal",
+    "marginVertical",
+  ];
+  const outerStyle = {};
+  const innerStyle = { ...flat };
+  for (const k of outerKeys) {
+    if (flat[k] !== undefined) {
+      outerStyle[k] = flat[k];
+      delete innerStyle[k];
+    }
+  }
 
   const animateTo = (val) => {
     Animated.spring(scale, {
@@ -44,6 +69,7 @@ export function PressableScale({
     <Pressable
       {...rest}
       disabled={disabled}
+      style={[outerStyle, containerStyle]}
       onPressIn={() => !disabled && animateTo(scaleTo)}
       onPressOut={() => animateTo(1)}
       onPress={(e) => {
@@ -57,7 +83,7 @@ export function PressableScale({
         }
       }}
     >
-      <Animated.View style={[style, { transform: [{ scale }] }]}>{children}</Animated.View>
+      <Animated.View style={[innerStyle, { transform: [{ scale }] }]}>{children}</Animated.View>
     </Pressable>
   );
 }

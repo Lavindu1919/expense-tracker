@@ -19,9 +19,10 @@ import {
 
 function getGreeting() {
   const hr = new Date().getHours();
-  if (hr < 12) return "Good morning";
-  if (hr < 17) return "Good afternoon";
-  return "Good evening";
+  if (hr >= 5 && hr < 12) return "Good morning";
+  if (hr >= 12 && hr < 17) return "Good afternoon";
+  if (hr >= 17 && hr < 21) return "Good evening";
+  return "Good night";
 }
 
 export default function DashboardScreen({ navigation }) {
@@ -120,7 +121,8 @@ export default function DashboardScreen({ navigation }) {
           <PressableScale
             onPress={() => navigation.navigate("Profile")}
             scaleTo={0.97}
-            style={{ flexDirection: "row", alignItems: "center", flex: 1, paddingRight: 8 }}
+            containerStyle={{ flex: 1, marginRight: 8 }}
+            style={{ flexDirection: "row", alignItems: "center" }}
             accessibilityLabel="Edit profile"
           >
             <View style={{ position: "relative" }}>
@@ -143,14 +145,16 @@ export default function DashboardScreen({ navigation }) {
                 <Ionicons name="pencil" size={9} color="#FFFFFF" />
               </View>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: theme.sub, fontSize: 13, fontWeight: "600" }}>{getGreeting()}</Text>
+            <View style={{ flex: 1, justifyContent: "center" }}>
+              <Text style={{ color: theme.sub, fontSize: 13, fontWeight: "600" }}>
+                {getGreeting()}
+              </Text>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
                 <Text
                   numberOfLines={1}
-                  style={{ fontSize: 21, fontWeight: "800", color: theme.text, letterSpacing: -0.3, flexShrink: 1 }}
+                  style={{ fontSize: 20, fontWeight: "800", color: theme.text, letterSpacing: -0.3, flexShrink: 1 }}
                 >
-                  {user?.name}
+                  {user?.name || "User"}
                 </Text>
                 <Ionicons name="chevron-forward" size={16} color={theme.muted} />
               </View>
