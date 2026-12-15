@@ -1,18 +1,35 @@
 import React, { useEffect, useState } from "react";
 import {
-  View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView,
-  Image, Alert, ActivityIndicator, Platform,
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  Image,
+  Alert,
+  Platform,
+  KeyboardAvoidingView,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { Ionicons } from "@expo/vector-icons";
 import client, { getErrorMessage } from "../api/client";
+import { useTheme } from "../context/ThemeContext";
+import { Button, Card, Chip, ErrorText } from "../components/ui";
+import { FadeInView, PressableScale, SegmentedControl, haptic } from "../components/animated";
 
-const METHODS = ["cash", "card", "online"];
+const METHODS = [
+  { key: "cash", label: "Cash", icon: "cash-outline" },
+  { key: "card", label: "Card", icon: "card-outline" },
+  { key: "online", label: "Online", icon: "globe-outline" },
+];
 
 export default function TransactionFormScreen({ route, navigation }) {
+  const { theme } = useTheme();
   const editing = route.params?.transaction;
+  const initialType = editing?.type || route.params?.initialType || "expense";
 
-  const [type, setType] = useState(editing?.type || "expense");
+  const [type, setType] = useState(initialType);
   const [amount, setAmount] = useState(editing ? String(editing.amount) : "");
   const [categoryId, setCategoryId] = useState(editing?.category?._id || "");
   const [date, setDate] = useState(editing ? new Date(editing.date) : new Date());
@@ -96,6 +113,7 @@ export default function TransactionFormScreen({ route, navigation }) {
       const config = { headers: { "Content-Type": "multipart/form-data" } };
       if (editing) await client.put(`/transactions/${editing._id}`, fd, config);
       else await client.post("/transactions", fd, config);
+      haptic("success");
       navigation.goBack();
     } catch (err) {
       setServerError(getErrorMessage(err));
@@ -108,10 +126,12 @@ export default function TransactionFormScreen({ route, navigation }) {
     Alert.alert("Delete transaction", "This cannot be undone.", [
       { text: "Cancel", style: "cancel" },
       {
-        text: "Delete", style: "destructive",
+        text: "Delete",
+        style: "destructive",
         onPress: async () => {
           try {
             await client.delete(`/transactions/${editing._id}`);
+            haptic("medium");
             navigation.goBack();
           } catch (err) {
             setServerError(getErrorMessage(err));
@@ -120,116 +140,310 @@ export default function TransactionFormScreen({ route, navigation }) {
       },
     ]);
 
+  const typeColor = type === "income" ? theme.income : theme.expense;
+
+  const sectionLabel = (text) => (
+    <Text
+      style={{
+        marginTop: 18,
+        marginBottom: 8,
+        fontWeight: "700",
+        color: theme.sub,
+        fontSize: 12,
+        letterSpacing: 0.5,
+      }}
+    >
+      {text}
+    </Text>
+  );
+
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      {/* Type toggle */}
-      <View style={styles.toggleRow}>
-        {["expense", "income"].map((t) => (
-          <TouchableOpacity key={t} style={[styles.toggle, type === t && styles.toggleActive]}
-            onPress={() => setType(t)}>
-            <Text style={[styles.toggleText, type === t && styles.toggleTextActive]}>
-              {t === "expense" ? "Expense" : "Income"}
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: theme.bg }}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <ScrollView
+        contentContainerStyle={{ padding: 16, paddingBottom: 42 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Type Segmented Toggle */}
+        <FadeInView delay={20}>
+          <SegmentedControl
+            value={type}
+            onChange={setType}
+            options={[
+              { label: "Expense", value: "expense", icon: "arrow-down-circle-outline", color: theme.expense },
+              { label: "Income", value: "income", icon: "arrow-up-circle-outline", color: theme.income },
+            ]}
+          />
+        </FadeInView>
+
+        {/* Hero Amount Card */}
+        <FadeInView delay={70}>
+          <Card
+            style={{
+              marginTop: 14,
+              alignItems: "center",
+              paddingVertical: 20,
+              borderColor: errors.amount ? theme.expense : typeColor + "40",
+            }}
+          >
+            <Text style={{ color: theme.sub, fontSize: 12, fontWeight: "700", letterSpacing: 0.6 }}>
+              AMOUNT
             </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+            <View style={{ flexDirection: "row", alignItems: "center", marginTop: 6 }}>
+              <Text style={{ fontSize: 22, fontWeight: "800", color: typeColor, marginRight: 6 }}>
+                Rs.
+              </Text>
+              <TextInput
+                placeholder="0"
+                placeholderTextColor={theme.muted}
+                keyboardType="decimal-pad"
+                value={amount}
+                onChangeText={setAmount}
+                style={{
+                  fontSize: 36,
+                  fontWeight: "800",
+                  color: theme.text,
+                  minWidth: 90,
+                  textAlign: "center",
+                  paddingVertical: 4,
+                }}
+              />
+            </View>
+            {errors.amount ? (
+              <Text style={{ color: theme.expense, fontSize: 12.5, marginTop: 6, fontWeight: "600" }}>
+                {errors.amount}
+              </Text>
+            ) : null}
+          </Card>
+        </FadeInView>
 
-      <Text style={styles.label}>Amount</Text>
-      <TextInput style={styles.input} placeholder="0.00" keyboardType="decimal-pad"
-        value={amount} onChangeText={setAmount} />
-      {errors.amount && <Text style={styles.error}>{errors.amount}</Text>}
+        {/* Categories */}
+        <FadeInView delay={120}>
+          {sectionLabel("CATEGORY")}
+          <Card style={{ padding: 14 }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              {categories.map((c) => (
+                <Chip
+                  key={c._id}
+                  label={c.name}
+                  dot={c.color || theme.primary}
+                  color={c.color || theme.primary}
+                  active={categoryId === c._id}
+                  onPress={() => setCategoryId(c._id)}
+                />
+              ))}
+            </View>
+            {categories.length === 0 && (
+              <Text style={{ color: theme.sub, fontSize: 13 }}>
+                No categories yet. Add some in the Tags tab.
+              </Text>
+            )}
+            {errors.category ? (
+              <Text style={{ color: theme.expense, fontSize: 12.5, marginTop: 8, fontWeight: "600" }}>
+                {errors.category}
+              </Text>
+            ) : null}
+          </Card>
+        </FadeInView>
 
-      <Text style={styles.label}>Category</Text>
-      <View style={styles.wrap}>
-        {categories.map((c) => (
-          <TouchableOpacity key={c._id}
-            style={[styles.pill, categoryId === c._id && { backgroundColor: c.color || "#4f46e5" }]}
-            onPress={() => setCategoryId(c._id)}>
-            <Text style={[styles.pillText, categoryId === c._id && { color: "#fff" }]}>{c.name}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-      {categories.length === 0 && <Text style={styles.hint}>No categories yet. Add some in the Categories tab.</Text>}
-      {errors.category && <Text style={styles.error}>{errors.category}</Text>}
+        {/* Date & Payment Method */}
+        <FadeInView delay={160}>
+          {sectionLabel("DATE")}
+          <PressableScale onPress={() => setShowPicker(true)} scaleTo={0.98}>
+            <Card style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 14 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                <View
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 11,
+                    backgroundColor: theme.primarySoft,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Ionicons name="calendar-outline" size={18} color={theme.primary} />
+                </View>
+                <Text style={{ color: theme.text, fontWeight: "700", fontSize: 15 }}>
+                  {date.toLocaleDateString(undefined, {
+                    weekday: "short",
+                    year: "numeric",
+                    month: "short",
+                    day: "numeric",
+                  })}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.sub} />
+            </Card>
+          </PressableScale>
 
-      <Text style={styles.label}>Date</Text>
-      <TouchableOpacity style={styles.input} onPress={() => setShowPicker(true)}>
-        <Text>{date.toLocaleDateString()}</Text>
-      </TouchableOpacity>
-      {showPicker && (
-        <DateTimePicker value={date} mode="date" maximumDate={new Date()}
-          onChange={(_, selected) => {
-            setShowPicker(Platform.OS === "ios");
-            if (selected) setDate(selected);
-          }} />
-      )}
+          {showPicker && (
+            <DateTimePicker
+              value={date}
+              mode="date"
+              maximumDate={new Date()}
+              onChange={(_, selected) => {
+                setShowPicker(Platform.OS === "ios");
+                if (selected) setDate(selected);
+              }}
+            />
+          )}
 
-      <Text style={styles.label}>Payment method</Text>
-      <View style={styles.wrap}>
-        {METHODS.map((m) => (
-          <TouchableOpacity key={m} style={[styles.pill, method === m && styles.pillActive]}
-            onPress={() => setMethod(m)}>
-            <Text style={[styles.pillText, method === m && { color: "#fff" }]}>{m}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      <Text style={styles.label}>Note (optional)</Text>
-      <TextInput style={[styles.input, { height: 70 }]} multiline value={note}
-        onChangeText={setNote} placeholder="e.g. Lunch with friends" />
-      {errors.note && <Text style={styles.error}>{errors.note}</Text>}
-
-      <Text style={styles.label}>Receipt (optional)</Text>
-      {receipt ? (
-        <View>
-          <Image source={{ uri: receipt.uri }} style={styles.preview} />
-          <View style={styles.row}>
-            <TouchableOpacity onPress={chooseReceipt}><Text style={styles.link}>Change</Text></TouchableOpacity>
-            <TouchableOpacity onPress={() => setReceipt(null)}><Text style={[styles.link, { color: "#dc2626" }]}>Remove</Text></TouchableOpacity>
+          {sectionLabel("PAYMENT METHOD")}
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            {METHODS.map((m) => {
+              const active = method === m.key;
+              return (
+                <PressableScale
+                  key={m.key}
+                  style={{ flex: 1 }}
+                  scaleTo={0.95}
+                  hapticType="selection"
+                  onPress={() => setMethod(m.key)}
+                >
+                  <View
+                    style={{
+                      backgroundColor: active ? theme.primary : theme.card,
+                      borderWidth: 1,
+                      borderColor: active ? theme.primary : theme.border,
+                      borderRadius: 15,
+                      paddingVertical: 12,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexDirection: "row",
+                      gap: 6,
+                    }}
+                  >
+                    <Ionicons
+                      name={m.icon}
+                      size={16}
+                      color={active ? "#FFFFFF" : theme.sub}
+                    />
+                    <Text
+                      style={{
+                        color: active ? "#FFFFFF" : theme.text,
+                        fontWeight: "700",
+                        fontSize: 13.5,
+                      }}
+                    >
+                      {m.label}
+                    </Text>
+                  </View>
+                </PressableScale>
+              );
+            })}
           </View>
-        </View>
-      ) : (
-        <TouchableOpacity style={styles.upload} onPress={chooseReceipt}>
-          <Text style={styles.link}>📷 Add receipt photo</Text>
-        </TouchableOpacity>
-      )}
+        </FadeInView>
 
-      {serverError ? <Text style={styles.error}>{serverError}</Text> : null}
+        {/* Note & Receipt */}
+        <FadeInView delay={200}>
+          {sectionLabel("NOTE (OPTIONAL)")}
+          <Card style={{ padding: 12 }}>
+            <TextInput
+              style={{
+                minHeight: 72,
+                color: theme.text,
+                fontSize: 15,
+                textAlignVertical: "top",
+              }}
+              multiline
+              value={note}
+              onChangeText={setNote}
+              placeholder="e.g. Lunch with friends"
+              placeholderTextColor={theme.muted}
+            />
+            {errors.note ? (
+              <Text style={{ color: theme.expense, fontSize: 12, marginTop: 4 }}>{errors.note}</Text>
+            ) : null}
+          </Card>
 
-      <TouchableOpacity style={styles.button} onPress={handleSubmit} disabled={submitting}>
-        {submitting ? <ActivityIndicator color="#fff" /> :
-          <Text style={styles.buttonText}>{editing ? "Save changes" : "Add transaction"}</Text>}
-      </TouchableOpacity>
+          {sectionLabel("RECEIPT (OPTIONAL)")}
+          {receipt ? (
+            <Card style={{ padding: 12 }}>
+              <Image
+                source={{ uri: receipt.uri }}
+                style={{
+                  width: "100%",
+                  height: 200,
+                  borderRadius: 14,
+                  backgroundColor: theme.input,
+                }}
+              />
+              <View style={{ flexDirection: "row", justifyContent: "space-around", marginTop: 12 }}>
+                <TouchableOpacity
+                  onPress={chooseReceipt}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+                >
+                  <Ionicons name="camera-outline" size={17} color={theme.primary} />
+                  <Text style={{ color: theme.primary, fontWeight: "700" }}>Change</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => setReceipt(null)}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+                >
+                  <Ionicons name="trash-outline" size={17} color={theme.expense} />
+                  <Text style={{ color: theme.expense, fontWeight: "700" }}>Remove</Text>
+                </TouchableOpacity>
+              </View>
+            </Card>
+          ) : (
+            <PressableScale onPress={chooseReceipt} scaleTo={0.98}>
+              <View
+                style={{
+                  borderWidth: 1.5,
+                  borderColor: theme.border,
+                  borderStyle: "dashed",
+                  backgroundColor: theme.card,
+                  borderRadius: 18,
+                  paddingVertical: 22,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 6,
+                }}
+              >
+                <View
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 15,
+                    backgroundColor: theme.primarySoft,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Ionicons name="camera-outline" size={22} color={theme.primary} />
+                </View>
+                <Text style={{ color: theme.primary, fontWeight: "700", fontSize: 14.5 }}>
+                  Attach receipt photo
+                </Text>
+                <Text style={{ color: theme.muted, fontSize: 12 }}>Camera or photo library</Text>
+              </View>
+            </PressableScale>
+          )}
+        </FadeInView>
 
-      {editing && (
-        <TouchableOpacity onPress={handleDelete}>
-          <Text style={[styles.link, { color: "#dc2626", textAlign: "center", marginTop: 16 }]}>Delete transaction</Text>
-        </TouchableOpacity>
-      )}
-    </ScrollView>
+        <ErrorText>{serverError}</ErrorText>
+
+        <FadeInView delay={240} style={{ marginTop: 24, gap: 12 }}>
+          <Button
+            title={editing ? "Save changes" : "Add transaction"}
+            icon={editing ? "checkmark-done" : "add-circle-outline"}
+            onPress={handleSubmit}
+            loading={submitting}
+          />
+          {editing && (
+            <Button
+              title="Delete transaction"
+              variant="danger"
+              icon="trash-outline"
+              onPress={handleDelete}
+            />
+          )}
+        </FadeInView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { padding: 20, backgroundColor: "#fff", flexGrow: 1 },
-  toggleRow: { flexDirection: "row", backgroundColor: "#e5e7eb", borderRadius: 10, padding: 4 },
-  toggle: { flex: 1, padding: 10, alignItems: "center", borderRadius: 8 },
-  toggleActive: { backgroundColor: "#4f46e5" },
-  toggleText: { color: "#374151", fontWeight: "600" },
-  toggleTextActive: { color: "#fff" },
-  label: { marginTop: 16, marginBottom: 6, fontWeight: "600", color: "#374151" },
-  input: { borderWidth: 1, borderColor: "#d1d5db", borderRadius: 8, padding: 12 },
-  wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  pill: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: "#e5e7eb" },
-  pillActive: { backgroundColor: "#4f46e5" },
-  pillText: { color: "#374151", textTransform: "capitalize" },
-  hint: { color: "#6b7280", fontSize: 13 },
-  preview: { width: "100%", height: 200, borderRadius: 8, backgroundColor: "#f3f4f6" },
-  row: { flexDirection: "row", justifyContent: "space-around", marginTop: 8 },
-  upload: { borderWidth: 1, borderColor: "#d1d5db", borderStyle: "dashed", borderRadius: 8,
-    padding: 20, alignItems: "center" },
-  link: { color: "#4f46e5", fontWeight: "600" },
-  error: { color: "#dc2626", marginTop: 4, fontSize: 13 },
-  button: { backgroundColor: "#4f46e5", padding: 14, borderRadius: 8, marginTop: 24, alignItems: "center" },
-  buttonText: { color: "#fff", fontWeight: "600", fontSize: 16 },
-});

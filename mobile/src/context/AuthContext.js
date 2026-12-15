@@ -40,13 +40,37 @@ export function AuthProvider({ children }) {
     await saveSession(data);
   };
 
+  const updateProfile = async (payload) => {
+    const { data } = await client.put("/auth/me", payload);
+    setUser(data.user);
+    return data.user;
+  };
+
+  const changePassword = async (currentPassword, newPassword) => {
+    const { data } = await client.put("/auth/password", {
+      currentPassword,
+      newPassword,
+    });
+    return data;
+  };
+
   const logout = async () => {
     await SecureStore.deleteItemAsync(TOKEN_KEY);
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        login,
+        register,
+        updateProfile,
+        changePassword,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

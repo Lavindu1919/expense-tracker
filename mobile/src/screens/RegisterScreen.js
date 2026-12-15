@@ -1,14 +1,26 @@
 import React, { useState } from "react";
-import { View, Text, TouchableOpacity, ScrollView } from "react-native";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
-import { useTheme } from "../context/ThemeContext";
+import { useTheme, cardShadow } from "../context/ThemeContext";
 import { getErrorMessage } from "../api/client";
 import { validateName, validateEmail, validatePassword } from "../utils/validators";
-import { Button, Field, ErrorText, ThemeToggle } from "../components/ui";
+import { Button, Card, Field, ErrorText, ThemeToggle } from "../components/ui";
+import { FadeInView, PressableScale } from "../components/animated";
 
 export default function RegisterScreen({ navigation }) {
   const { register } = useAuth();
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
   const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "" });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
@@ -36,29 +48,145 @@ export default function RegisterScreen({ navigation }) {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
-      <View style={{ alignItems: "flex-end", paddingTop: 50 }}><ThemeToggle /></View>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 24 }} keyboardShouldPersistTaps="handled">
-        <Text style={{ fontSize: 28, fontWeight: "800", color: theme.text }}>Create account</Text>
-        <Text style={{ color: theme.sub, marginTop: 4 }}>Start tracking your spending today</Text>
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: theme.bg }}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <View
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          top: -70,
+          right: -60,
+          width: 220,
+          height: 220,
+          borderRadius: 110,
+          backgroundColor: theme.primarySoft,
+        }}
+      />
 
-        <Field label="Full name" placeholder="Your name" value={form.name} onChangeText={set("name")} error={errors.name} />
-        <Field label="Email" placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address"
-          value={form.email} onChangeText={set("email")} error={errors.email} />
-        <Field label="Password" placeholder="At least 6 characters" secureTextEntry
-          value={form.password} onChangeText={set("password")} error={errors.password} />
-        <Field label="Confirm password" placeholder="Repeat password" secureTextEntry
-          value={form.confirm} onChangeText={set("confirm")} error={errors.confirm} />
-        <ErrorText>{serverError}</ErrorText>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          paddingTop: Math.max(insets.top + 10, 46),
+          paddingHorizontal: 14,
+        }}
+      >
+        <PressableScale
+          onPress={() => navigation.goBack()}
+          scaleTo={0.9}
+          style={{
+            width: 38,
+            height: 38,
+            borderRadius: 19,
+            backgroundColor: theme.card,
+            borderWidth: 1,
+            borderColor: theme.border,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Ionicons name="chevron-back" size={20} color={theme.text} />
+        </PressableScale>
+        <ThemeToggle />
+      </View>
 
-        <Button title="Register" onPress={handleRegister} loading={submitting} style={{ marginTop: 24 }} />
+      <ScrollView
+        contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 22 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <FadeInView delay={40} style={{ marginBottom: 22 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <LinearGradient
+              colors={theme.heroGradient}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: 16,
+                alignItems: "center",
+                justifyContent: "center",
+                ...cardShadow(theme, "sm"),
+              }}
+            >
+              <Ionicons name="sparkles" size={22} color="#FFFFFF" />
+            </LinearGradient>
+            <View>
+              <Text style={{ fontSize: 27, fontWeight: "800", color: theme.text, letterSpacing: -0.3 }}>
+                Create account
+              </Text>
+              <Text style={{ color: theme.sub, fontSize: 14, marginTop: 2 }}>
+                Start tracking your spending today
+              </Text>
+            </View>
+          </View>
+        </FadeInView>
 
-        <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginTop: 20 }}>
-          <Text style={{ textAlign: "center", color: theme.sub }}>
-            Already registered? <Text style={{ color: theme.primary, fontWeight: "700" }}>Log in</Text>
-          </Text>
-        </TouchableOpacity>
+        <FadeInView delay={110}>
+          <Card shadow="lg" style={{ padding: 20, borderRadius: 24 }}>
+            <Field
+              label="FULL NAME"
+              icon="person-outline"
+              placeholder="Your name"
+              value={form.name}
+              onChangeText={set("name")}
+              error={errors.name}
+              containerStyle={{ marginTop: 0 }}
+            />
+            <Field
+              label="EMAIL ADDRESS"
+              icon="mail-outline"
+              placeholder="you@example.com"
+              autoCapitalize="none"
+              keyboardType="email-address"
+              value={form.email}
+              onChangeText={set("email")}
+              error={errors.email}
+            />
+            <Field
+              label="PASSWORD"
+              icon="lock-closed-outline"
+              placeholder="At least 6 characters"
+              secureTextEntry
+              value={form.password}
+              onChangeText={set("password")}
+              error={errors.password}
+            />
+            <Field
+              label="CONFIRM PASSWORD"
+              icon="shield-checkmark-outline"
+              placeholder="Repeat password"
+              secureTextEntry
+              value={form.confirm}
+              onChangeText={set("confirm")}
+              error={errors.confirm}
+            />
+
+            <ErrorText>{serverError}</ErrorText>
+
+            <Button
+              title="Create account"
+              icon="checkmark-circle-outline"
+              onPress={handleRegister}
+              loading={submitting}
+              style={{ marginTop: 22 }}
+            />
+          </Card>
+        </FadeInView>
+
+        <FadeInView delay={180}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginTop: 20 }}>
+            <Text style={{ textAlign: "center", color: theme.sub, fontSize: 14.5 }}>
+              Already registered?{" "}
+              <Text style={{ color: theme.primary, fontWeight: "800" }}>Log in</Text>
+            </Text>
+          </TouchableOpacity>
+        </FadeInView>
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
