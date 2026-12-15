@@ -3,6 +3,7 @@ import { View, Text, FlatList, RefreshControl } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import client, { getErrorMessage } from "../api/client";
+import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { money } from "../utils/format";
 import { Card, Avatar, ErrorText, EmptyState } from "../components/ui";
@@ -21,6 +22,7 @@ const FILTERS = [
 ];
 
 export default function TransactionsScreen({ navigation }) {
+  const { user } = useAuth();
   const { theme } = useTheme();
   const [items, setItems] = useState([]);
   const [filter, setFilter] = useState("");
@@ -106,7 +108,7 @@ export default function TransactionsScreen({ navigation }) {
                 }}
               >
                 {income ? "+" : "-"}
-                {money(item.amount)}
+                {money(item.amount, user?.currency)}
               </Text>
               {item.paymentMethod ? (
                 <View

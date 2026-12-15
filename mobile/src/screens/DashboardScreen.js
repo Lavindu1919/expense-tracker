@@ -260,7 +260,7 @@ export default function DashboardScreen({ navigation }) {
 
             <AnimatedNumber
               value={report.balance}
-              formatter={money}
+              formatter={(v) => money(v, user?.currency)}
               style={{
                 color: "#FFFFFF",
                 fontSize: 34,
@@ -288,7 +288,7 @@ export default function DashboardScreen({ navigation }) {
                 </View>
                 <AnimatedNumber
                   value={report.totalIncome}
-                  formatter={money}
+                  formatter={(v) => money(v, user?.currency)}
                   style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 15.5, marginTop: 4 }}
                 />
               </View>
@@ -309,7 +309,7 @@ export default function DashboardScreen({ navigation }) {
                 </View>
                 <AnimatedNumber
                   value={report.totalExpense}
-                  formatter={money}
+                  formatter={(v) => money(v, user?.currency)}
                   style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 15.5, marginTop: 4 }}
                 />
               </View>
@@ -437,7 +437,7 @@ export default function DashboardScreen({ navigation }) {
                           {a.category.name}
                         </Text>
                         <Text style={{ color: c, fontWeight: "700", fontSize: 12.5 }}>
-                          {a.percentUsed}% · {money(a.spent)} / {money(a.limitAmount)}
+                          {a.percentUsed}% · {money(a.spent, user?.currency)} / {money(a.limitAmount, user?.currency)}
                         </Text>
                       </View>
                       <ProgressBar pct={a.percentUsed} color={c} height={7} />
@@ -526,7 +526,7 @@ export default function DashboardScreen({ navigation }) {
                       }}
                     >
                       {isIncome ? "+" : "-"}
-                      {money(t.amount)}
+                      {money(t.amount, user?.currency)}
                     </Text>
                     {t.paymentMethod ? (
                       <Text

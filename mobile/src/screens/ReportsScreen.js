@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect } from "@react-navigation/native";
 import client, { getErrorMessage } from "../api/client";
+import { useAuth } from "../context/AuthContext";
 import { useTheme, cardShadow } from "../context/ThemeContext";
 import MonthSwitcher from "../components/MonthSwitcher";
 import { money } from "../utils/format";
@@ -68,6 +69,7 @@ function AnimatedBar({ day, expense, maxDaily, index, selected, onSelect }) {
 }
 
 export default function ReportsScreen() {
+  const { user } = useAuth();
   const { theme } = useTheme();
   const now = new Date();
   const [period, setPeriod] = useState({ month: now.getMonth() + 1, year: now.getFullYear() });
@@ -138,7 +140,7 @@ export default function ReportsScreen() {
                 </View>
                 <AnimatedNumber
                   value={report.totalIncome}
-                  formatter={money}
+                  formatter={(v) => money(v, user?.currency)}
                   style={{ fontSize: 19, fontWeight: "800", color: theme.income, marginTop: 10 }}
                 />
               </Card>
@@ -161,7 +163,7 @@ export default function ReportsScreen() {
                 </View>
                 <AnimatedNumber
                   value={report.totalExpense}
-                  formatter={money}
+                  formatter={(v) => money(v, user?.currency)}
                   style={{ fontSize: 19, fontWeight: "800", color: theme.expense, marginTop: 10 }}
                 />
               </Card>
@@ -188,7 +190,7 @@ export default function ReportsScreen() {
                 <Text style={{ color: "#E0E7FF", fontSize: 12.5, fontWeight: "600" }}>Net Balance</Text>
                 <AnimatedNumber
                   value={report.balance}
-                  formatter={money}
+                  formatter={(v) => money(v, user?.currency)}
                   style={{ fontSize: 25, fontWeight: "800", color: "#FFFFFF", marginTop: 4 }}
                 />
               </View>
@@ -287,7 +289,7 @@ export default function ReportsScreen() {
                       </View>
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                         <Text style={{ fontWeight: "800", color: theme.text, fontSize: 14 }}>
-                          {money(c.total)}
+                          {money(c.total, user?.currency)}
                         </Text>
                         <View
                           style={{
@@ -334,7 +336,7 @@ export default function ReportsScreen() {
                   }}
                 >
                   <Text style={{ color: theme.expense, fontWeight: "800", fontSize: 12 }}>
-                    Day {activeDayObj.day}: {money(activeDayObj.expense)}
+                    Day {activeDayObj.day}: {money(activeDayObj.expense, user?.currency)}
                   </Text>
                 </View>
               ) : report.daily.length > 0 ? (

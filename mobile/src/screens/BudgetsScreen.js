@@ -11,6 +11,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import client, { getErrorMessage } from "../api/client";
+import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import MonthSwitcher from "../components/MonthSwitcher";
 import { money } from "../utils/format";
@@ -33,6 +34,7 @@ import {
 } from "../components/animated";
 
 export default function BudgetsScreen() {
+  const { user } = useAuth();
   const { theme } = useTheme();
   const STATUS = { ok: theme.income, warning: theme.warn, exceeded: theme.expense };
   const STATUS_SOFT = {
@@ -150,9 +152,9 @@ export default function BudgetsScreen() {
                 TOTAL BUDGETED
               </Text>
               <Text style={{ fontSize: 20, fontWeight: "800", color: theme.text, marginTop: 2 }}>
-                {money(totalSpent)}{" "}
+                {money(totalSpent, user?.currency)}{" "}
                 <Text style={{ color: theme.sub, fontSize: 14, fontWeight: "600" }}>
-                  / {money(totalLimit)}
+                  / {money(totalLimit, user?.currency)}
                 </Text>
               </Text>
             </View>
@@ -215,12 +217,12 @@ export default function BudgetsScreen() {
 
             <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 10 }}>
               <Text style={{ color: theme.sub, fontSize: 12.5, fontWeight: "600" }}>
-                {money(item.spent)} of {money(item.limitAmount)}
+                {money(item.spent, user?.currency)} of {money(item.limitAmount, user?.currency)}
               </Text>
               <Text style={{ color, fontWeight: "700", fontSize: 12.5 }}>
                 {item.remaining >= 0
-                  ? `${money(item.remaining)} left`
-                  : `${money(-item.remaining)} over`}
+                  ? `${money(item.remaining, user?.currency)} left`
+                  : `${money(-item.remaining, user?.currency)} over`}
               </Text>
             </View>
           </Card>

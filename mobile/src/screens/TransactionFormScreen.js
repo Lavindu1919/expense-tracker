@@ -14,7 +14,9 @@ import * as ImagePicker from "expo-image-picker";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Ionicons } from "@expo/vector-icons";
 import client, { getErrorMessage } from "../api/client";
+import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
+import { currencySymbol } from "../utils/format";
 import { Button, Card, Chip, ErrorText } from "../components/ui";
 import { FadeInView, PressableScale, SegmentedControl, haptic } from "../components/animated";
 
@@ -25,6 +27,7 @@ const METHODS = [
 ];
 
 export default function TransactionFormScreen({ route, navigation }) {
+  const { user } = useAuth();
   const { theme } = useTheme();
   const editing = route.params?.transaction;
   const initialType = editing?.type || route.params?.initialType || "expense";
@@ -194,7 +197,7 @@ export default function TransactionFormScreen({ route, navigation }) {
             </Text>
             <View style={{ flexDirection: "row", alignItems: "center", marginTop: 6 }}>
               <Text style={{ fontSize: 22, fontWeight: "800", color: typeColor, marginRight: 6 }}>
-                Rs.
+                {currencySymbol(user?.currency)}
               </Text>
               <TextInput
                 placeholder="0"
