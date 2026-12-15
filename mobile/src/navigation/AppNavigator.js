@@ -12,6 +12,7 @@ import { haptic } from "../components/animated";
 import LoginScreen from "../screens/LoginScreen";
 import RegisterScreen from "../screens/RegisterScreen";
 import DashboardScreen from "../screens/DashboardScreen";
+import ProfileScreen from "../screens/ProfileScreen";
 import TransactionsScreen from "../screens/TransactionsScreen";
 import TransactionFormScreen from "../screens/TransactionFormScreen";
 import BudgetsScreen from "../screens/BudgetsScreen";
@@ -19,6 +20,7 @@ import ReportsScreen from "../screens/ReportsScreen";
 import CategoriesScreen from "../screens/CategoriesScreen";
 
 const AuthStack = createNativeStackNavigator();
+const DashboardStack = createNativeStackNavigator();
 const TxStack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
 
@@ -181,6 +183,24 @@ function AuthNavigator() {
   );
 }
 
+function DashboardNavigator() {
+  const header = useHeader();
+  return (
+    <DashboardStack.Navigator screenOptions={{ ...header, animation: "slide_from_right" }}>
+      <DashboardStack.Screen
+        name="DashboardHome"
+        component={DashboardScreen}
+        options={{ headerShown: false }}
+      />
+      <DashboardStack.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{ title: "Edit Profile" }}
+      />
+    </DashboardStack.Navigator>
+  );
+}
+
 function TransactionsNavigator() {
   const header = useHeader();
   return (
@@ -206,7 +226,7 @@ function MainNavigator() {
       tabBar={(props) => <AnimatedTabBar {...props} />}
       screenOptions={{ ...header }}
     >
-      <Tabs.Screen name="Dashboard" component={DashboardScreen} options={{ headerShown: false }} />
+      <Tabs.Screen name="Dashboard" component={DashboardNavigator} options={{ headerShown: false }} />
       <Tabs.Screen name="Transactions" component={TransactionsNavigator} options={{ headerShown: false }} />
       <Tabs.Screen name="Budgets" component={BudgetsScreen} />
       <Tabs.Screen name="Reports" component={ReportsScreen} />

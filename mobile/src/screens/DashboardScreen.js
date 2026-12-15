@@ -117,20 +117,64 @@ export default function DashboardScreen({ navigation }) {
       {/* Header */}
       <FadeInView delay={20} triggerKey={animKey}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
-            <Avatar name={user?.name || "U"} color={theme.primary} size={46} />
+          <PressableScale
+            onPress={() => navigation.navigate("Profile")}
+            scaleTo={0.97}
+            style={{ flexDirection: "row", alignItems: "center", flex: 1, paddingRight: 8 }}
+            accessibilityLabel="Edit profile"
+          >
+            <View style={{ position: "relative" }}>
+              <Avatar name={user?.name || "U"} color={theme.primary} size={46} />
+              <View
+                style={{
+                  position: "absolute",
+                  bottom: -2,
+                  right: 8,
+                  width: 18,
+                  height: 18,
+                  borderRadius: 9,
+                  backgroundColor: theme.primary,
+                  borderWidth: 2,
+                  borderColor: theme.bg,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Ionicons name="pencil" size={9} color="#FFFFFF" />
+              </View>
+            </View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: theme.sub, fontSize: 13, fontWeight: "600" }}>{getGreeting()}</Text>
-              <Text
-                numberOfLines={1}
-                style={{ fontSize: 21, fontWeight: "800", color: theme.text, letterSpacing: -0.3 }}
-              >
-                {user?.name}
-              </Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                <Text
+                  numberOfLines={1}
+                  style={{ fontSize: 21, fontWeight: "800", color: theme.text, letterSpacing: -0.3, flexShrink: 1 }}
+                >
+                  {user?.name}
+                </Text>
+                <Ionicons name="chevron-forward" size={16} color={theme.muted} />
+              </View>
             </View>
-          </View>
+          </PressableScale>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
             <ThemeToggle />
+            <PressableScale
+              onPress={() => navigation.navigate("Profile")}
+              scaleTo={0.9}
+              hitSlop={10}
+              accessibilityLabel="Profile settings"
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 19,
+                backgroundColor: theme.primarySoft,
+                alignItems: "center",
+                justifyContent: "center",
+                marginRight: 8,
+              }}
+            >
+              <Ionicons name="person-outline" size={18} color={theme.primary} />
+            </PressableScale>
             <PressableScale
               onPress={logout}
               scaleTo={0.9}
